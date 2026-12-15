@@ -1,12 +1,17 @@
 import javax.swing.*;
 import java.awt.*;
 import java.io.BufferedReader;
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.StandardOpenOption;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -29,6 +34,7 @@ public class Программа_Скарбов {
     static final String TITLE = "Платёж месяца";   // подпись результата
     static final String REJECT = "Ввод не принят"; // ответ на испорченный ввод
     static final String HISTORY_EMPTY = "История пуста";
+    static final String HISTORY_FILE_NAME = "история_Скарбов.txt";
     static final String TOTAL = "Итого";           // общий итог по всем заказам
     static final double RATE = 0.1;
     static final Font FONT_MAIN = new Font("Segoe UI", Font.PLAIN, 16);
@@ -251,6 +257,50 @@ public class Программа_Скарбов {
     void stop() {
     }
 
+    /** Файл истории рядом с программой. */
+    static File historyFile() {
+        try {
+            java.net.URL url = Программа_Скарбов.class.getProtectionDomain().getCodeSource().getLocation();
+            File location = new File(url.toURI());
+            File dir = location.isFile() ? location.getParentFile() : location;
+            return new File(dir, HISTORY_FILE_NAME);
+        } catch (Exception e) {
+            return new File(HISTORY_FILE_NAME);
+        }
+    }
+
+    /** Прочитать историю из файла при запуске. */
+    void loadHistory() {
+        File file = historyFile();
+        if (!file.isFile()) {
+            historyArea.setText(HISTORY_EMPTY);
+            return;
+        }
+        try {
+            List<String> lines = Files.readAllLines(file.toPath(), StandardCharsets.UTF_8);
+            StringBuilder sb = new StringBuilder();
+            for (String line : lines) {
+                if (!line.trim().isEmpty()) {
+                    sb.append(line).append("\n");
+                }
+            }
+            historyArea.setText(sb.length() == 0 ? HISTORY_EMPTY : sb.toString());
+        } catch (IOException e) {
+            historyArea.setText(HISTORY_EMPTY);
+        }
+    }
+
+    /** Дописать строку истории в файл. */
+    void saveHistoryLine(String line) {
+        try {
+            Files.write(historyFile().toPath(),
+                    (line + System.lineSeparator()).getBytes(StandardCharsets.UTF_8),
+                    StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+        } catch (IOException e) {
+            // история всё равно остаётся на экране
+        }
+    }
+
     /** Дописать в историю строку: время, сотрудник, ввод и фраза. */
     void addHistory(Map<String, String> fields, String phrase) {
         String line = nowTime() + ", " + employeeField.getText().trim()
@@ -263,11 +313,17 @@ public class Программа_Скарбов {
             historyArea.append("\n");
         }
         historyArea.append(line + "\n");
+        saveHistoryLine(line);
     }
 
     /** Кнопка «Очистить»: убрать все строки истории с экрана. */
     void clearHistory() {
         historyArea.setText(HISTORY_EMPTY);
+        try {
+            Files.write(historyFile().toPath(), new byte[0]);
+        } catch (IOException e) {
+            // экран очищен
+        }
     }
 
     /** Кнопка: только вызовы функций по стрелкам, формул здесь нет. */
@@ -368,7 +424,7 @@ public class Программа_Скарбов {
         historyArea.setEditable(false);
         historyArea.setLineWrap(true);
         historyArea.setWrapStyleWord(true);
-        historyArea.setText(HISTORY_EMPTY);
+        loadHistory();
         historyArea.setFont(FONT_HISTORY);
         historyArea.setPreferredSize(new Dimension(420, 150));
         historyArea.setBorder(BorderFactory.createLineBorder(new Color(150, 150, 150)));
