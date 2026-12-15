@@ -3,6 +3,8 @@ import java.awt.*;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -26,8 +28,19 @@ public class Программа_Скарбов {
 
     static final String TITLE = "Платёж месяца";   // подпись результата
     static final String REJECT = "Ввод не принят"; // ответ на испорченный ввод
+    static final String HISTORY_EMPTY = "История пуста";
     static final String TOTAL = "Итого";           // общий итог по всем заказам
-    static final double RATE = 0.1;                // 10 % от стоимости — одна десятая
+    static final double RATE = 0.1;
+    static final Font FONT_MAIN = new Font("Segoe UI", Font.PLAIN, 16);
+    static final Font FONT_RESULT = new Font("Segoe UI", Font.BOLD, 20);
+    static final Font FONT_HISTORY = new Font("Segoe UI", Font.PLAIN, 14);                // 10 % от стоимости — одна десятая
+
+    /** Подпись с крупным шрифтом. */
+    static JLabel label(String text) {
+        JLabel l = new JLabel(text);
+        l.setFont(FONT_MAIN);
+        return l;
+    }
 
     // ---------------------------------------------------------------- числа
 
@@ -160,7 +173,24 @@ public class Программа_Скарбов {
     private final JTextField machineField = new JTextField(26);
     private final JTextField costField = new JTextField(26);
     private final JTextField monthsField = new JTextField(26);
-    private final JLabel resultLabel = new JLabel("");
+    private final JTextField employeeField = new JTextField(26);
+    private final JLabel resultLabel = label("");
+    private final JTextArea historyArea = new JTextArea(8, 26);
+
+    /** Имя текущего пользователя Windows; если не пришло — пустая строка. */
+    static String currentUserName() {
+        try {
+            String name = System.getProperty("user.name");
+            return name == null ? "" : name.trim();
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    /** Время запроса в виде часы:минуты. */
+    static String nowTime() {
+        return LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"));
+    }
 
     /** Пуск: начало работы формы — чистим прошлый результат. */
     void start() {
@@ -221,6 +251,25 @@ public class Программа_Скарбов {
     void stop() {
     }
 
+    /** Дописать в историю строку: время, сотрудник, ввод и фраза. */
+    void addHistory(Map<String, String> fields, String phrase) {
+        String line = nowTime() + ", " + employeeField.getText().trim()
+                + ", " + fields.get("machine") + ", " + fields.get("cost")
+                + ", " + fields.get("months") + " — " + phrase;
+        if (historyArea.getText().equals(HISTORY_EMPTY)) {
+            historyArea.setText("");
+        }
+        if (historyArea.getText().length() > 0 && !historyArea.getText().endsWith("\n")) {
+            historyArea.append("\n");
+        }
+        historyArea.append(line + "\n");
+    }
+
+    /** Кнопка «Очистить»: убрать все строки истории с экрана. */
+    void clearHistory() {
+        historyArea.setText(HISTORY_EMPTY);
+    }
+
     /** Кнопка: только вызовы функций по стрелкам, формул здесь нет. */
     private void calculate() {
         start();
@@ -232,7 +281,8 @@ public class Программа_Скарбов {
         }
         double part = monthPart(fields);
         double total = lineTotal(part, fields);
-        showResult(total);
+        String phrase = showResult(total);
+        addHistory(fields, phrase);
         stop();
     }
 
@@ -251,7 +301,7 @@ public class Программа_Скарбов {
         c.gridx = 0; c.gridy = 0;
         c.anchor = GridBagConstraints.LINE_START;
         c.insets = new Insets(4, 0, 4, 0);
-        panel.add(new JLabel("Станок:"), c);
+        panel.add(label("Станок:"), c);
 
         c.gridx = 1; c.weightx = 1; c.fill = GridBagConstraints.HORIZONTAL;
         c.insets = new Insets(4, 16, 4, 0);
@@ -260,7 +310,7 @@ public class Программа_Скарбов {
         // поле «Стоимость»
         c.gridx = 0; c.gridy = 1; c.weightx = 0; c.fill = GridBagConstraints.NONE;
         c.insets = new Insets(4, 0, 4, 0);
-        panel.add(new JLabel("Стоимость:"), c);
+        panel.add(label("Стоимость:"), c);
 
         c.gridx = 1; c.weightx = 1; c.fill = GridBagConstraints.HORIZONTAL;
         c.insets = new Insets(4, 16, 4, 0);
@@ -269,37 +319,70 @@ public class Программа_Скарбов {
         // поле «Месяцы»
         c.gridx = 0; c.gridy = 2; c.weightx = 0; c.fill = GridBagConstraints.NONE;
         c.insets = new Insets(4, 0, 4, 0);
-        panel.add(new JLabel("Месяцы:"), c);
+        panel.add(label("Месяцы:"), c);
 
         c.gridx = 1; c.weightx = 1; c.fill = GridBagConstraints.HORIZONTAL;
         c.insets = new Insets(4, 16, 4, 0);
         panel.add(monthsField, c);
 
-        // кнопка «Рассчитать»
+        // поле «Сотрудник»: при запуске — имя пользователя Windows
+        c.gridx = 0; c.gridy = 3; c.weightx = 0; c.fill = GridBagConstraints.NONE;
+        c.insets = new Insets(4, 0, 4, 0);
+        panel.add(label("Сотрудник:"), c);
+
+        employeeField.setText(currentUserName());
+        c.gridx = 1; c.weightx = 1; c.fill = GridBagConstraints.HORIZONTAL;
+        c.insets = new Insets(4, 16, 4, 0);
+        panel.add(employeeField, c);
+
+        // кнопки «Рассчитать» и «Очистить»
+        machineField.setFont(FONT_MAIN);
+        costField.setFont(FONT_MAIN);
+        monthsField.setFont(FONT_MAIN);
+        employeeField.setFont(FONT_MAIN);
         JButton button = new JButton("Рассчитать");
-        button.setPreferredSize(new Dimension(160, 30));
-        c.gridx = 1; c.gridy = 3; c.weightx = 0; c.fill = GridBagConstraints.NONE;
+        JButton clearButton = new JButton("Очистить");
+        button.setFont(FONT_MAIN);
+        clearButton.setFont(FONT_MAIN);
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        buttons.add(button);
+        buttons.add(clearButton);
+        c.gridx = 1; c.gridy = 4; c.weightx = 0; c.fill = GridBagConstraints.NONE;
         c.anchor = GridBagConstraints.LINE_END;
         c.insets = new Insets(14, 16, 0, 0);
-        panel.add(button, c);
+        panel.add(buttons, c);
 
         // разделитель
-        c.gridx = 0; c.gridy = 4; c.gridwidth = 2; c.weightx = 1;
+        c.gridx = 0; c.gridy = 5; c.gridwidth = 2; c.weightx = 1;
         c.fill = GridBagConstraints.HORIZONTAL; c.anchor = GridBagConstraints.CENTER;
         c.insets = new Insets(16, 0, 0, 0);
         panel.add(new JSeparator(), c);
 
         // строка результата
-        resultLabel.setFont(resultLabel.getFont().deriveFont(Font.BOLD, 14f));
-        c.gridx = 0; c.gridy = 5; c.gridwidth = 2; c.anchor = GridBagConstraints.LINE_START;
+        resultLabel.setFont(FONT_RESULT);
+        c.gridx = 0; c.gridy = 6; c.gridwidth = 2; c.anchor = GridBagConstraints.LINE_START;
         c.insets = new Insets(12, 0, 0, 0);
         panel.add(resultLabel, c);
+
+        // история: под формой
+        historyArea.setEditable(false);
+        historyArea.setLineWrap(true);
+        historyArea.setWrapStyleWord(true);
+        historyArea.setText(HISTORY_EMPTY);
+        historyArea.setFont(FONT_HISTORY);
+        historyArea.setPreferredSize(new Dimension(420, 150));
+        historyArea.setBorder(BorderFactory.createLineBorder(new Color(150, 150, 150)));
+        c.gridx = 0; c.gridy = 7; c.gridwidth = 2; c.anchor = GridBagConstraints.LINE_START;
+        c.fill = GridBagConstraints.BOTH;
+        c.insets = new Insets(12, 0, 0, 0);
+        panel.add(historyArea, c);
 
         frame.setContentPane(panel);
         frame.pack();
         frame.setLocationRelativeTo(null);
 
         button.addActionListener(e -> calculate());
+        clearButton.addActionListener(e -> clearHistory());
         machineField.addActionListener(e -> calculate());
         costField.addActionListener(e -> calculate());
         monthsField.addActionListener(e -> calculate());
@@ -335,7 +418,7 @@ public class Программа_Скарбов {
             GridBagConstraints c = new GridBagConstraints();
 
             c.gridx = 0; c.gridy = 0; c.anchor = GridBagConstraints.LINE_START;
-            panel.add(new JLabel("Строка заказа: станок;стоимость;месяцы"), c);
+            panel.add(label("Строка заказа: станок;стоимость;месяцы"), c);
 
             c.gridy = 1; c.insets = new Insets(8, 0, 0, 0);
             panel.add(lineField, c);
