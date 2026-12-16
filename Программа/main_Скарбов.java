@@ -24,7 +24,7 @@ public class main_Скарбов {
         CATALOG.put("Расточной станок 2А620", 2_100_000);
     }
 
-    static final double RATE = 0.05; // фиксированный процент от стоимости
+    static final double RATE = 0.1; // 10 % от стоимости
     static final String SCREEN_TITLE = "Платёж месяца";
 
     /** Разобранная строка заказа. */
