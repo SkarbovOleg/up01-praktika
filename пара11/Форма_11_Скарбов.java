@@ -424,9 +424,21 @@ public class Форма_11_Скарбов {
         }
     }
 
-    /** Файл истории рядом с программой. */
+    /** Папка для истории: рабочий стол пользователя (если есть), иначе папка программы. */
+    static File historyDir() {
+        String home = System.getProperty("user.home");
+        if (home != null && !home.isEmpty()) {
+            File desktop = new File(home, "Desktop");
+            if (desktop.isDirectory()) {
+                return desktop;
+            }
+        }
+        return appDir();
+    }
+
+    /** Файл истории: на рабочем столе (или рядом с программой, если рабочего стола нет). */
     static File historyFile() {
-        return new File(appDir(), HISTORY_FILE_NAME);
+        return new File(historyDir(), HISTORY_FILE_NAME);
     }
 
     /** Прочитать историю из файла при запуске. */
