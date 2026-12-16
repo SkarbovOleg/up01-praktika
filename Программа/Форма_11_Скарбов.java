@@ -74,7 +74,7 @@ public class Форма_11_Скарбов {
     private final JTextField costField = new JTextField(26);
     private final JTextField monthsField = new JTextField(26);
     private final JTextField employeeField = new JTextField(26);
-    private final JLabel resultLabel = label("");
+    private final JLabel resultLabel = label(" ");
     private final JTextArea historyArea = new JTextArea(8, 26);
 
     /** Подпись с крупным шрифтом. */
@@ -123,7 +123,7 @@ public class Форма_11_Скарбов {
 
     /** Пуск: начало работы формы — чистим прошлый результат. */
     void start() {
-        resultLabel.setText("");
+        resultLabel.setText(" ");
     }
 
     /** Ввод: прочитать поля «Станок», «Стоимость», «Месяцы». */
@@ -212,6 +212,7 @@ public class Форма_11_Скарбов {
                 }
             }
             historyArea.setText(sb.length() == 0 ? HISTORY_EMPTY : sb.toString());
+            historyArea.setCaretPosition(historyArea.getDocument().getLength());
         } catch (IOException e) {
             historyArea.setText(HISTORY_EMPTY);
         }
@@ -240,6 +241,7 @@ public class Форма_11_Скарбов {
             historyArea.append("\n");
         }
         historyArea.append(line + "\n");
+        historyArea.setCaretPosition(historyArea.getDocument().getLength());
         saveHistoryLine(line);
         LOG.info(line);
     }
@@ -253,6 +255,7 @@ public class Форма_11_Скарбов {
             // экран очищен
         }
         LOG.info(nowTime() + ", " + employeeField.getText().trim() + " — История очищена");
+        packFrame();
     }
 
     /** Записать в журнал строку [ERROR] об отказе. */
@@ -260,6 +263,14 @@ public class Форма_11_Скарбов {
         LOG.severe(nowTime() + ", " + employeeField.getText().trim()
                 + ", " + fields.get("machine") + ", " + fields.get("cost")
                 + ", " + fields.get("months") + " — " + REJECT);
+    }
+
+    /** Пересчитать размер окна под содержимое (результат, история). */
+    void packFrame() {
+        java.awt.Window w = SwingUtilities.getWindowAncestor(historyArea);
+        if (w != null) {
+            w.pack();
+        }
     }
 
     /** Кнопка: только вызовы функций по стрелкам, формул здесь нет. */
@@ -270,6 +281,7 @@ public class Форма_11_Скарбов {
             logReject(fields);
             showReject();
             stopReject();
+            packFrame();
             return;
         }
         double part = monthPart(fields);
@@ -277,6 +289,7 @@ public class Форма_11_Скарбов {
         String phrase = showResult(total);
         addHistory(fields, phrase);
         stop();
+        packFrame();
     }
 
     public Форма_11_Скарбов() {
@@ -356,18 +369,22 @@ public class Форма_11_Скарбов {
         c.insets = new Insets(12, 0, 0, 0);
         panel.add(resultLabel, c);
 
-        // история: под формой
+        // история: под формой, в прокручиваемой рамке фиксированной высоты
         historyArea.setEditable(false);
         historyArea.setLineWrap(true);
         historyArea.setWrapStyleWord(true);
         loadHistory();
         historyArea.setFont(FONT_HISTORY);
-        historyArea.setPreferredSize(new Dimension(420, 150));
-        historyArea.setBorder(BorderFactory.createLineBorder(new Color(150, 150, 150)));
+        historyArea.setBorder(null);
+        JScrollPane historyScroll = new JScrollPane(historyArea);
+        historyScroll.setPreferredSize(new Dimension(440, 170));
+        historyScroll.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_ALWAYS);
+        historyScroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        historyScroll.setBorder(BorderFactory.createLineBorder(new Color(150, 150, 150)));
         c.gridx = 0; c.gridy = 7; c.gridwidth = 2; c.anchor = GridBagConstraints.LINE_START;
         c.fill = GridBagConstraints.BOTH;
         c.insets = new Insets(12, 0, 0, 0);
-        panel.add(historyArea, c);
+        panel.add(historyScroll, c);
 
         frame.setContentPane(panel);
         frame.pack();
