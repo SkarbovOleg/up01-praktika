@@ -15,6 +15,11 @@ import java.util.List;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.logging.FileHandler;
+import java.util.logging.Formatter;
+import java.util.logging.Level;
+import java.util.logging.LogRecord;
+import java.util.logging.Logger;
 
 /**
  * Лизинг станков «График» — платёж месяца.
@@ -35,6 +40,34 @@ public class Программа_Скарбов {
     static final String REJECT = "Ввод не принят"; // ответ на испорченный ввод
     static final String HISTORY_EMPTY = "История пуста";
     static final String HISTORY_FILE_NAME = "история_Скарбов.txt";
+    static final String LOG_FILE_NAME = "журнал_Скарбов.txt";
+
+    /** Журнал работы: строки [INFO] и [ERROR] в файл рядом с программой. */
+    private static final Logger LOG = createLogger();
+
+    private static Logger createLogger() {
+        Logger logger = Logger.getLogger("Программа_Скарбов");
+        logger.setUseParentHandlers(false);
+        logger.setLevel(Level.ALL);
+        try {
+            FileHandler handler = new FileHandler(new File(appDir(), LOG_FILE_NAME).getPath(), true);
+            handler.setEncoding("UTF-8");
+            handler.setFormatter(new Formatter() {
+                @Override
+                public String format(LogRecord record) {
+                    String level = record.getLevel().getName();
+                    if ("SEVERE".equals(level)) {
+                        level = "ERROR";
+                    }
+                    return "[" + level + "] " + record.getMessage() + System.lineSeparator();
+                }
+            });
+            logger.addHandler(handler);
+        } catch (IOException e) {
+            // журнал недоступен — форма всё равно работает
+        }
+        return logger;
+    }
     static final String TOTAL = "Итого";           // общий итог по всем заказам
     static final double RATE = 0.1;
     static final Font FONT_MAIN = new Font("Segoe UI", Font.PLAIN, 16);
@@ -257,16 +290,20 @@ public class Программа_Скарбов {
     void stop() {
     }
 
-    /** Файл истории рядом с программой. */
-    static File historyFile() {
+    /** Папка программы (рядом с ней лежат файлы истории и журнала). */
+    static File appDir() {
         try {
             java.net.URL url = Программа_Скарбов.class.getProtectionDomain().getCodeSource().getLocation();
             File location = new File(url.toURI());
-            File dir = location.isFile() ? location.getParentFile() : location;
-            return new File(dir, HISTORY_FILE_NAME);
+            return location.isFile() ? location.getParentFile() : location;
         } catch (Exception e) {
-            return new File(HISTORY_FILE_NAME);
+            return new File(".");
         }
+    }
+
+    /** Файл истории рядом с программой. */
+    static File historyFile() {
+        return new File(appDir(), HISTORY_FILE_NAME);
     }
 
     /** Прочитать историю из файла при запуске. */
@@ -314,9 +351,10 @@ public class Программа_Скарбов {
         }
         historyArea.append(line + "\n");
         saveHistoryLine(line);
+        LOG.info(line);
     }
 
-    /** Кнопка «Очистить»: убрать все строки истории с экрана. */
+    /** Кнопка «Очистить»: убрать строки истории с экрана и из файла истории; журнал не трогаем. */
     void clearHistory() {
         historyArea.setText(HISTORY_EMPTY);
         try {
@@ -324,6 +362,14 @@ public class Программа_Скарбов {
         } catch (IOException e) {
             // экран очищен
         }
+        LOG.info(nowTime() + ", " + employeeField.getText().trim() + " — История очищена");
+    }
+
+    /** Записать в журнал строку [ERROR] об отказе. */
+    void logReject(Map<String, String> fields) {
+        LOG.severe(nowTime() + ", " + employeeField.getText().trim()
+                + ", " + fields.get("machine") + ", " + fields.get("cost")
+                + ", " + fields.get("months") + " — " + REJECT);
     }
 
     /** Кнопка: только вызовы функций по стрелкам, формул здесь нет. */
@@ -331,6 +377,7 @@ public class Программа_Скарбов {
         start();
         Map<String, String> fields = readFields();
         if (!inputAccepted(fields)) {
+            logReject(fields);
             showReject();
             stopReject();
             return;
