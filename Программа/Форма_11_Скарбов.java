@@ -1,5 +1,6 @@
 import javax.swing.*;
 import java.awt.*;
+import java.awt.event.*;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -66,22 +67,254 @@ public class Форма_11_Скарбов {
         return logger;
     }
     static final double RATE = 0.1;
-    static final Font FONT_MAIN = new Font("Segoe UI", Font.PLAIN, 16);
-    static final Font FONT_RESULT = new Font("Segoe UI", Font.BOLD, 20);
-    static final Font FONT_HISTORY = new Font("Segoe UI", Font.PLAIN, 14);                // 10 % от стоимости — одна десятая
+    static final Font FONT_BASE = new Font("Segoe UI", Font.PLAIN, 14);
+    static final Font FONT_SMALL = new Font("Segoe UI", Font.PLAIN, 11);
+    static final Font FONT_LABEL = new Font("Segoe UI", Font.BOLD, 11);
+    static final Font FONT_BUTTON = new Font("Segoe UI", Font.BOLD, 13);
+    static final Font FONT_TITLE = new Font("Georgia", Font.BOLD, 28);
+    static final Font FONT_RESULT = new Font("Georgia", Font.BOLD, 24);
+    static final Font FONT_HISTORY = new Font("Segoe UI", Font.PLAIN, 13);
 
-    private final JTextField machineField = new JTextField(26);
-    private final JTextField costField = new JTextField(26);
-    private final JTextField monthsField = new JTextField(26);
-    private final JTextField employeeField = new JTextField(26);
-    private final JLabel resultLabel = label(" ");
+    static final Color C_BG = new Color(0xF4F1EA);
+    static final Color C_SURFACE = new Color(0xFFFFFF);
+    static final Color C_HEADER = new Color(0xEDE7DC);
+    static final Color C_TEXT = new Color(0x1F2529);
+    static final Color C_MUTED = new Color(0x6D787D);
+    static final Color C_ACCENT = new Color(0xB45B3B);
+    static final Color C_ACCENT_HOVER = new Color(0x9E4F32);
+    static final Color C_BORDER = new Color(0xE4DED3);
+    static final Color C_BORDER_STRONG = new Color(0xCEC6B9);
+    static final Color C_SCROLL_THUMB = new Color(0xB8AFA1);
+    static final Color C_SCROLL_HOVER = new Color(0x9A9083);
+
+    private final RoundedTextField machineField = new RoundedTextField();
+    private final RoundedTextField costField = new RoundedTextField();
+    private final RoundedTextField monthsField = new RoundedTextField();
+    private final RoundedTextField employeeField = new RoundedTextField();
+    private final JLabel resultLabel = new JLabel(" ");
     private final JTextArea historyArea = new JTextArea(8, 26);
 
-    /** Подпись с крупным шрифтом. */
-    static JLabel label(String text) {
-        JLabel l = new JLabel(text);
-        l.setFont(FONT_MAIN);
-        return l;
+    /** Панель-карточка со скруглёнными углами. */
+    static class RoundedPanel extends JPanel {
+        private final int radius;
+        private final boolean outline;
+        private final Color bg;
+
+        RoundedPanel(int radius, boolean outline, Color bg) {
+            this.radius = radius;
+            this.outline = outline;
+            this.bg = bg;
+            setOpaque(false);
+        }
+
+        @Override
+        protected void paintComponent(Graphics graphics) {
+            Graphics2D g = (Graphics2D) graphics.create();
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setColor(bg);
+            g.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, radius, radius);
+            if (outline) {
+                g.setColor(C_BORDER);
+                g.setStroke(new BasicStroke(1f));
+                g.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, radius, radius);
+            }
+            g.dispose();
+            super.paintComponent(graphics);
+        }
+    }
+
+    /** Кнопка с закруглёнными углами: основная (акцент) или светлая. */
+    static class RoundedButton extends JButton {
+        private final boolean primary;
+
+        RoundedButton(String text, boolean primary) {
+            super(text);
+            this.primary = primary;
+            setFont(FONT_BUTTON);
+            setBorder(BorderFactory.createEmptyBorder(0, 18, 0, 18));
+            setContentAreaFilled(false);
+            setBorderPainted(false);
+            setFocusPainted(false);
+            setOpaque(false);
+            setRolloverEnabled(true);
+            setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            setForeground(primary ? Color.WHITE : C_TEXT);
+        }
+
+        @Override
+        public Dimension getPreferredSize() {
+            Dimension size = super.getPreferredSize();
+            return new Dimension(size.width, Math.max(38, size.height));
+        }
+
+        @Override
+        protected void paintComponent(Graphics graphics) {
+            Graphics2D g = (Graphics2D) graphics.create();
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            Color fill = primary ? C_ACCENT : C_SURFACE;
+            if (getModel().isRollover()) {
+                fill = primary ? C_ACCENT_HOVER : new Color(0xF2EDE4);
+            }
+            if (getModel().isPressed()) {
+                fill = primary ? new Color(0x8B4329) : new Color(0xE8E1D5);
+            }
+            g.setColor(fill);
+            g.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 10, 10);
+            g.setColor(primary ? fill : C_BORDER_STRONG);
+            g.setStroke(new BasicStroke(1f));
+            g.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 10, 10);
+            g.dispose();
+            super.paintComponent(graphics);
+        }
+    }
+
+    /** Текстовое поле со скруглённой рамкой и акцентом при фокусе. */
+    static class RoundedTextField extends JTextField {
+        private boolean focused;
+
+        RoundedTextField() {
+            super(26);
+            setOpaque(false);
+            setFont(FONT_BASE);
+            setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));
+            setForeground(C_TEXT);
+            setCaretColor(C_ACCENT);
+            setSelectionColor(C_ACCENT);
+            setSelectedTextColor(Color.WHITE);
+            addFocusListener(new FocusAdapter() {
+                @Override
+                public void focusGained(FocusEvent e) {
+                    focused = true;
+                    repaint();
+                }
+
+                @Override
+                public void focusLost(FocusEvent e) {
+                    focused = false;
+                    repaint();
+                }
+            });
+        }
+
+        @Override
+        protected void paintComponent(Graphics graphics) {
+            Graphics2D g = (Graphics2D) graphics.create();
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setColor(C_SURFACE);
+            g.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 10, 10);
+            g.setColor(focused ? C_ACCENT : C_BORDER_STRONG);
+            g.setStroke(new BasicStroke(focused ? 1.6f : 1f));
+            g.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 10, 10);
+            g.dispose();
+            super.paintComponent(graphics);
+        }
+
+        @Override
+        public Dimension getPreferredSize() {
+            Dimension size = super.getPreferredSize();
+            return new Dimension(size.width, Math.max(40, size.height));
+        }
+    }
+
+    /** Логотип: скруглённый квадрат с градиентом и шестерёнкой. */
+    static class LogoBadge extends JComponent {
+        private final int size;
+
+        LogoBadge(int size) {
+            this.size = size;
+            setPreferredSize(new Dimension(size, size));
+            setMinimumSize(new Dimension(size, size));
+        }
+
+        @Override
+        protected void paintComponent(Graphics graphics) {
+            Graphics2D g = (Graphics2D) graphics.create();
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setPaint(new GradientPaint(0, 0, C_ACCENT, size, size, C_ACCENT_HOVER));
+            g.fillRoundRect(0, 0, size, size, 12, 12);
+            drawGear(g, size / 2f, size / 2f, size * 0.22f, Color.WHITE);
+            g.dispose();
+        }
+    }
+
+    /** Шестерёнка для логотипа (Java 2D). */
+    static void drawGear(Graphics2D g, float cx, float cy, float r, Color color) {
+        g.setColor(color);
+        g.setStroke(new BasicStroke(r * 0.42f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        for (int i = 0; i < 8; i++) {
+            double a = Math.PI / 4 * i;
+            int x1 = Math.round((float) (cx + Math.cos(a) * r * 0.80));
+            int y1 = Math.round((float) (cy + Math.sin(a) * r * 0.80));
+            int x2 = Math.round((float) (cx + Math.cos(a) * r * 1.45));
+            int y2 = Math.round((float) (cy + Math.sin(a) * r * 1.45));
+            g.drawLine(x1, y1, x2, y2);
+        }
+        g.setStroke(new BasicStroke(1f));
+        g.fillOval(Math.round(cx - r), Math.round(cy - r), Math.round(r * 2), Math.round(r * 2));
+        g.setColor(C_ACCENT_HOVER);
+        g.fillOval(Math.round(cx - r * 0.42f), Math.round(cy - r * 0.42f),
+                Math.round(r * 0.84f), Math.round(r * 0.84f));
+    }
+
+    /** Тонкая полоса прокрутки без стрелок. */
+    static class FlatScrollBarUI extends javax.swing.plaf.basic.BasicScrollBarUI {
+        @Override
+        protected JButton createDecreaseButton(int orientation) {
+            return zeroButton();
+        }
+
+        @Override
+        protected JButton createIncreaseButton(int orientation) {
+            return zeroButton();
+        }
+
+        private JButton zeroButton() {
+            JButton button = new JButton();
+            button.setPreferredSize(new Dimension(0, 0));
+            button.setMinimumSize(new Dimension(0, 0));
+            button.setMaximumSize(new Dimension(0, 0));
+            button.setBorder(BorderFactory.createEmptyBorder());
+            button.setFocusable(false);
+            return button;
+        }
+
+        @Override
+        protected void paintTrack(Graphics graphics, JComponent component, Rectangle bounds) {
+            graphics.setColor(C_SURFACE);
+            graphics.fillRect(bounds.x, bounds.y, bounds.width, bounds.height);
+        }
+
+        @Override
+        protected void paintThumb(Graphics graphics, JComponent component, Rectangle bounds) {
+            if (!component.isEnabled() || bounds.width <= 0 || bounds.height <= 0) {
+                return;
+            }
+            Graphics2D g = (Graphics2D) graphics.create();
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setColor(isThumbRollover() ? C_SCROLL_HOVER : C_SCROLL_THUMB);
+            int width = Math.max(5, bounds.width - 7);
+            g.fillRoundRect(bounds.x + (bounds.width - width) / 2, bounds.y + 2,
+                    width, Math.max(14, bounds.height - 4), width, width);
+            g.dispose();
+        }
+    }
+
+    /** Подпись над полем в карточке. */
+    static void addLabeledField(JPanel card, int y, String title, RoundedTextField field) {
+        JLabel label = new JLabel(title);
+        label.setFont(FONT_LABEL);
+        label.setForeground(C_MUTED);
+        GridBagConstraints c = new GridBagConstraints();
+        c.gridx = 0;
+        c.weightx = 1;
+        c.fill = GridBagConstraints.HORIZONTAL;
+        c.anchor = GridBagConstraints.LINE_START;
+        c.gridy = y;
+        c.insets = new Insets(y == 0 ? 0 : 10, 0, 2, 0);
+        card.add(label, c);
+        c.gridy = y + 1;
+        c.insets = new Insets(0, 0, 0, 0);
+        card.add(field, c);
     }
 
     // ---------------------------------------------------------------- числа
@@ -293,100 +526,123 @@ public class Форма_11_Скарбов {
     }
 
     public Форма_11_Скарбов() {
-        JFrame frame = new JFrame(TITLE);
+        JFrame frame = new JFrame(TITLE + " — Лизинг станков «График»");
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         frame.setResizable(false);
 
-        JPanel panel = new JPanel(new GridBagLayout());
-        panel.setBorder(BorderFactory.createEmptyBorder(18, 20, 18, 20));
+        JPanel root = new JPanel(new BorderLayout());
+        root.setBackground(C_BG);
 
-        GridBagConstraints c = new GridBagConstraints();
+        // шапка: логотип, название, подпись
+        JPanel header = new JPanel(new BorderLayout(14, 0));
+        header.setBackground(C_HEADER);
+        header.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(0, 0, 1, 0, C_BORDER),
+                BorderFactory.createEmptyBorder(12, 24, 12, 24)));
 
-        // поле «Станок»
-        c.gridx = 0; c.gridy = 0;
-        c.anchor = GridBagConstraints.LINE_START;
-        c.insets = new Insets(4, 0, 4, 0);
-        panel.add(label("Станок:"), c);
+        JPanel headerLeft = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        headerLeft.setOpaque(false);
+        headerLeft.add(new LogoBadge(40));
 
-        c.gridx = 1; c.weightx = 1; c.fill = GridBagConstraints.HORIZONTAL;
-        c.insets = new Insets(4, 16, 4, 0);
-        panel.add(machineField, c);
+        JPanel titles = new JPanel();
+        titles.setOpaque(false);
+        titles.setLayout(new BoxLayout(titles, BoxLayout.Y_AXIS));
+        titles.setBorder(BorderFactory.createEmptyBorder(0, 12, 0, 0));
+        JLabel appTitle = new JLabel("Лизинг станков «График»");
+        appTitle.setFont(new Font("Segoe UI", Font.BOLD, 18));
+        appTitle.setForeground(C_TEXT);
+        JLabel appSub = new JLabel("УП.01 · платёж месяца");
+        appSub.setFont(FONT_SMALL);
+        appSub.setForeground(C_MUTED);
+        appTitle.setAlignmentX(Component.LEFT_ALIGNMENT);
+        appSub.setAlignmentX(Component.LEFT_ALIGNMENT);
+        titles.add(appTitle);
+        titles.add(Box.createVerticalStrut(1));
+        titles.add(appSub);
+        headerLeft.add(titles);
+        header.add(headerLeft, BorderLayout.WEST);
+        root.add(header, BorderLayout.NORTH);
 
-        // поле «Стоимость»
-        c.gridx = 0; c.gridy = 1; c.weightx = 0; c.fill = GridBagConstraints.NONE;
-        c.insets = new Insets(4, 0, 4, 0);
-        panel.add(label("Стоимость:"), c);
+        // содержимое
+        JPanel content = new JPanel(new GridBagLayout());
+        content.setOpaque(false);
+        content.setBorder(BorderFactory.createEmptyBorder(18, 24, 20, 24));
+        GridBagConstraints gc = new GridBagConstraints();
+        gc.gridx = 0;
+        gc.weightx = 1;
+        gc.fill = GridBagConstraints.HORIZONTAL;
+        gc.anchor = GridBagConstraints.LINE_START;
 
-        c.gridx = 1; c.weightx = 1; c.fill = GridBagConstraints.HORIZONTAL;
-        c.insets = new Insets(4, 16, 4, 0);
-        panel.add(costField, c);
+        // заголовок страницы
+        JPanel heading = new JPanel(new BorderLayout());
+        heading.setOpaque(false);
+        JPanel headingText = new JPanel();
+        headingText.setOpaque(false);
+        headingText.setLayout(new BoxLayout(headingText, BoxLayout.Y_AXIS));
+        JLabel pageTitle = new JLabel("Платёж месяца");
+        pageTitle.setFont(FONT_TITLE);
+        pageTitle.setForeground(C_TEXT);
+        JLabel pageSub = new JLabel("Стоимость / месяцы + 10 % стоимости");
+        pageSub.setFont(FONT_SMALL);
+        pageSub.setForeground(C_MUTED);
+        pageTitle.setAlignmentX(Component.LEFT_ALIGNMENT);
+        pageSub.setAlignmentX(Component.LEFT_ALIGNMENT);
+        headingText.add(pageTitle);
+        headingText.add(Box.createVerticalStrut(2));
+        headingText.add(pageSub);
+        heading.add(headingText, BorderLayout.WEST);
+        gc.gridy = 0;
+        content.add(heading, gc);
 
-        // поле «Месяцы»
-        c.gridx = 0; c.gridy = 2; c.weightx = 0; c.fill = GridBagConstraints.NONE;
-        c.insets = new Insets(4, 0, 4, 0);
-        panel.add(label("Месяцы:"), c);
-
-        c.gridx = 1; c.weightx = 1; c.fill = GridBagConstraints.HORIZONTAL;
-        c.insets = new Insets(4, 16, 4, 0);
-        panel.add(monthsField, c);
-
-        // поле «Сотрудник»: при запуске — имя пользователя Windows
-        c.gridx = 0; c.gridy = 3; c.weightx = 0; c.fill = GridBagConstraints.NONE;
-        c.insets = new Insets(4, 0, 4, 0);
-        panel.add(label("Сотрудник:"), c);
-
+        // карточка с полями
+        RoundedPanel card = new RoundedPanel(14, true, C_SURFACE);
+        card.setLayout(new GridBagLayout());
+        card.setBorder(BorderFactory.createEmptyBorder(16, 18, 14, 18));
+        addLabeledField(card, 0, "СТАНОК", machineField);
+        addLabeledField(card, 2, "СТОИМОСТЬ", costField);
+        addLabeledField(card, 4, "МЕСЯЦЫ", monthsField);
         employeeField.setText(currentUserName());
-        c.gridx = 1; c.weightx = 1; c.fill = GridBagConstraints.HORIZONTAL;
-        c.insets = new Insets(4, 16, 4, 0);
-        panel.add(employeeField, c);
+        addLabeledField(card, 6, "СОТРУДНИК", employeeField);
 
-        // кнопки «Рассчитать» и «Очистить»
-        machineField.setFont(FONT_MAIN);
-        costField.setFont(FONT_MAIN);
-        monthsField.setFont(FONT_MAIN);
-        employeeField.setFont(FONT_MAIN);
-        JButton button = new JButton("Рассчитать");
-        JButton clearButton = new JButton("Очистить");
-        button.setFont(FONT_MAIN);
-        clearButton.setFont(FONT_MAIN);
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
-        buttons.add(button);
+        buttons.setOpaque(false);
+        RoundedButton button = new RoundedButton("Рассчитать", true);
+        RoundedButton clearButton = new RoundedButton("Очистить", false);
         buttons.add(clearButton);
-        c.gridx = 1; c.gridy = 4; c.weightx = 0; c.fill = GridBagConstraints.NONE;
-        c.anchor = GridBagConstraints.LINE_END;
-        c.insets = new Insets(14, 16, 0, 0);
-        panel.add(buttons, c);
+        buttons.add(button);
+        GridBagConstraints bc = new GridBagConstraints();
+        bc.gridx = 0;
+        bc.gridy = 8;
+        bc.weightx = 1;
+        bc.fill = GridBagConstraints.HORIZONTAL;
+        bc.insets = new Insets(12, 0, 0, 0);
+        card.add(buttons, bc);
 
-        // разделитель
-        c.gridx = 0; c.gridy = 5; c.gridwidth = 2; c.weightx = 1;
-        c.fill = GridBagConstraints.HORIZONTAL; c.anchor = GridBagConstraints.CENTER;
-        c.insets = new Insets(16, 0, 0, 0);
-        panel.add(new JSeparator(), c);
+        gc.gridy = 1;
+        gc.insets = new Insets(14, 0, 0, 0);
+        content.add(card, gc);
 
-        // строка результата
+        // результат
         resultLabel.setFont(FONT_RESULT);
-        c.gridx = 0; c.gridy = 6; c.gridwidth = 2; c.anchor = GridBagConstraints.LINE_START;
-        c.insets = new Insets(12, 0, 0, 0);
-        panel.add(resultLabel, c);
+        resultLabel.setForeground(C_TEXT);
+        gc.gridy = 2;
+        gc.insets = new Insets(16, 0, 0, 0);
+        content.add(resultLabel, gc);
 
-        // история: под формой, в прокручиваемой рамке фиксированной высоты
-        historyArea.setEditable(false);
-        historyArea.setLineWrap(true);
-        historyArea.setWrapStyleWord(true);
-        loadHistory();
-        historyArea.setFont(FONT_HISTORY);
-        historyArea.setBorder(null);
-        JScrollPane historyScroll = new JScrollPane(historyArea);
-        historyScroll.setPreferredSize(new Dimension(440, 170));
-        historyScroll.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_ALWAYS);
-        historyScroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
-        historyScroll.setBorder(BorderFactory.createLineBorder(new Color(150, 150, 150)));
-        c.gridx = 0; c.gridy = 7; c.gridwidth = 2; c.anchor = GridBagConstraints.LINE_START;
-        c.fill = GridBagConstraints.BOTH;
-        c.insets = new Insets(12, 0, 0, 0);
-        panel.add(historyScroll, c);
+        // история
+        JLabel histTitle = new JLabel("ИСТОРИЯ ЗАПРОСОВ");
+        histTitle.setFont(FONT_LABEL);
+        histTitle.setForeground(C_MUTED);
+        gc.gridy = 3;
+        gc.insets = new Insets(18, 0, 0, 0);
+        content.add(histTitle, gc);
 
-        frame.setContentPane(panel);
+        gc.gridy = 4;
+        gc.insets = new Insets(6, 0, 0, 0);
+        content.add(buildHistoryPanel(), gc);
+
+        root.add(content, BorderLayout.CENTER);
+        frame.setContentPane(root);
         frame.pack();
         frame.setLocationRelativeTo(null);
 
@@ -395,9 +651,39 @@ public class Форма_11_Скарбов {
         machineField.addActionListener(e -> calculate());
         costField.addActionListener(e -> calculate());
         monthsField.addActionListener(e -> calculate());
+        employeeField.addActionListener(e -> calculate());
 
         frame.setVisible(true);
         machineField.requestFocusInWindow();
+    }
+
+    /** Рамка с историей и тонкой полосой прокрутки. */
+    private RoundedPanel buildHistoryPanel() {
+        historyArea.setEditable(false);
+        historyArea.setLineWrap(true);
+        historyArea.setWrapStyleWord(true);
+        historyArea.setFont(FONT_HISTORY);
+        historyArea.setForeground(C_TEXT);
+        historyArea.setBackground(C_SURFACE);
+        historyArea.setCaretColor(C_ACCENT);
+        historyArea.setBorder(BorderFactory.createEmptyBorder(8, 10, 8, 8));
+        loadHistory();
+
+        JScrollPane historyScroll = new JScrollPane(historyArea);
+        historyScroll.setBorder(null);
+        historyScroll.getViewport().setBackground(C_SURFACE);
+        historyScroll.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_ALWAYS);
+        historyScroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        historyScroll.getVerticalScrollBar().setUnitIncrement(16);
+        historyScroll.getVerticalScrollBar().setPreferredSize(new Dimension(12, 0));
+        historyScroll.getVerticalScrollBar().setUI(new FlatScrollBarUI());
+
+        RoundedPanel historyPanel = new RoundedPanel(14, true, C_SURFACE);
+        historyPanel.setLayout(new BorderLayout());
+        historyPanel.setBorder(BorderFactory.createEmptyBorder(4, 4, 4, 4));
+        historyPanel.add(historyScroll, BorderLayout.CENTER);
+        historyPanel.setPreferredSize(new Dimension(440, 170));
+        return historyPanel;
     }
 
     public static void main(String[] args) {
