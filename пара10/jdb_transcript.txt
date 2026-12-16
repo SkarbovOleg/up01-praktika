@@ -1,0 +1,35 @@
+Initializing jdb ...
+> Deferring breakpoint Форма_09_Скарбов:198.
+It will be set after the class is loaded.
+> run P10Harness
+Set uncaught java.lang.Throwable
+Set deferred uncaught java.lang.Throwable
+> 
+VM Started: Set deferred breakpoint Форма_09_Скарбов:198
+
+Breakpoint hit: "thread=AWT-EventQueue-0", Форма_09_Скарбов.addHistory(), line=198 bci=53
+
+AWT-EventQueue-0[1] Method arguments:
+fields = instance of java.util.HashMap(id=2146)
+phrase = "Платёж месяца: 340000"
+Local variables:
+line = "08:24, Пользователь, Токарный, 2400000, 24 — Платёж месяца: 340000"
+AWT-EventQueue-0[1] > 
+Breakpoint hit: "thread=AWT-EventQueue-0", Форма_09_Скарбов.addHistory(), line=198 bci=53
+
+AWT-EventQueue-0[1] Method arguments:
+fields = instance of java.util.HashMap(id=2179)
+phrase = "Платёж месяца: 440000"
+Local variables:
+line = "08:24, Пользователь, Токарный, 2400000, 12 — Платёж месяца: 440000"
+AWT-EventQueue-0[1]  fields = "{cost=2400000, months=12, machine=Токарный}"
+AWT-EventQueue-0[1]  phrase = "Платёж месяца: 440000"
+AWT-EventQueue-0[1]  line = "08:24, Пользователь, Токарный, 2400000, 12 — Платёж месяца: 440000"
+AWT-EventQueue-0[1] com.sun.tools.example.debug.expr.ParseException: Name unknown: TITLE
+ TITLE = null
+AWT-EventQueue-0[1] com.sun.tools.example.debug.expr.ParseException: Name unknown: RATE
+ RATE = null
+AWT-EventQueue-0[1] com.sun.tools.example.debug.expr.ParseException: Name unknown: HISTORY_EMPTY
+ HISTORY_EMPTY = null
+AWT-EventQueue-0[1]  employeeField.getText() = "Пользователь"
+AWT-EventQueue-0[1] > harness done
