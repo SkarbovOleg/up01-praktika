@@ -1,0 +1,25 @@
+Initializing jdb ...
+> Deferring breakpoint Программа_Скарбов:612.
+It will be set after the class is loaded.
+> run P16Harness
+Set uncaught java.lang.Throwable
+Set deferred uncaught java.lang.Throwable
+> 
+VM Started: Set deferred breakpoint Программа_Скарбов:612
+
+Breakpoint hit: "thread=AWT-EventQueue-0", Программа_Скарбов.addHistory(), line=612 bci=56
+
+AWT-EventQueue-0[1] Method arguments:
+fields = instance of java.util.HashMap(id=2617)
+phrase = "Платёж месяца: 340000"
+Local variables:
+line = "11:00, Пользователь, Токарный, 2400000, 24 — Платёж месяца: 340000"
+AWT-EventQueue-0[1] > 
+Breakpoint hit: "thread=AWT-EventQueue-0", Программа_Скарбов.addHistory(), line=612 bci=56
+
+AWT-EventQueue-0[1] Method arguments:
+fields = instance of java.util.HashMap(id=2635)
+phrase = "Платёж месяца: 440000"
+Local variables:
+line = "11:00, Пользователь, Токарный, 2400000, 12 — Платёж месяца: 440000"
+AWT-EventQueue-0[1] > p16 harness done
