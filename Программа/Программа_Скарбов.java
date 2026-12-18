@@ -604,10 +604,22 @@ public class Программа_Скарбов {
         }
     }
 
-    /** Дописать в историю строку: время, сотрудник, ввод и фраза. */
+    /** Кусок строки про сотрудника: «Имя, »; если сотрудник не указан — ничего. */
+    static String employeePrefix(String employee) {
+        String name = employee == null ? "" : employee.trim();
+        return name.isEmpty() ? "" : name + ", ";
+    }
+
+    /** Кусок строки про сотрудника: «, Имя»; если сотрудник не указан — ничего. */
+    static String employeeSuffix(String employee) {
+        String name = employee == null ? "" : employee.trim();
+        return name.isEmpty() ? "" : ", " + name;
+    }
+
+    /** Дописать в историю строку: время, сотрудник, ввод и фраза (без пустого сотрудника). */
     void addHistory(Map<String, String> fields, String phrase) {
-        String line = nowTime() + ", " + employeeField.getText().trim()
-                + ", " + fields.get("machine") + ", " + fields.get("cost")
+        String line = nowTime() + ", " + employeePrefix(employeeField.getText())
+                + fields.get("machine") + ", " + fields.get("cost")
                 + ", " + fields.get("months") + " — " + phrase;
         if (historyArea.getText().equals(HISTORY_EMPTY)) {
             historyArea.setText("");
@@ -630,15 +642,15 @@ public class Программа_Скарбов {
         } catch (IOException e) {
             // экран очищен
         }
-        LOG.info(nowTime() + ", " + employeeField.getText().trim() + " — История очищена");
+        LOG.info(nowTime() + employeeSuffix(employeeField.getText()) + " — История очищена");
         refreshHistoryViews();
         packFrame();
     }
 
     /** Записать в журнал строку [ERROR] об отказе. */
     void logReject(Map<String, String> fields) {
-        LOG.severe(nowTime() + ", " + employeeField.getText().trim()
-                + ", " + fields.get("machine") + ", " + fields.get("cost")
+        LOG.severe(nowTime() + ", " + employeePrefix(employeeField.getText())
+                + fields.get("machine") + ", " + fields.get("cost")
                 + ", " + fields.get("months") + " — " + REJECT);
     }
 
@@ -1044,12 +1056,13 @@ public class Программа_Скарбов {
         return rows;
     }
 
-    /** «время, сотрудник, станок, стоимость, месяцы — фраза» -> 6 полей. */
+    /** «время, сотрудник, станок, стоимость, месяцы — фраза» -> 6 полей.
+     *  Если сотрудник не указан, строка короче: «время, станок, стоимость, месяцы — фраза». */
     static String[] splitHistoryLine(String line) {
         int dash = line.lastIndexOf(" — ");
         String left = dash >= 0 ? line.substring(0, dash) : line;
         String right = dash >= 0 ? line.substring(dash + 3) : "";
-        String[] parts = left.split(", ");
+        String[] parts = left.split(", ", -1);
         if (parts.length >= 5) {
             StringBuilder machine = new StringBuilder();
             for (int i = 2; i < parts.length - 2; i++) {
@@ -1060,6 +1073,10 @@ public class Программа_Скарбов {
             }
             return new String[]{parts[0], parts[1], machine.toString(),
                     parts[parts.length - 2], parts[parts.length - 1], right};
+        }
+        if (parts.length == 4) {
+            // сотрудник не указан — второго поля нет
+            return new String[]{parts[0], "", parts[1], parts[2], parts[3], right};
         }
         return new String[]{"", "", left, "", "", right};
     }

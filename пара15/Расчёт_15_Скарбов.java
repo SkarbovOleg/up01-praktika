@@ -118,6 +118,12 @@ public class Расчёт_15_Скарбов {
         return LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"));
     }
 
+    /** Кусок строки про сотрудника: «Имя, »; если сотрудник не указан — ничего. */
+    static String employeePrefix(String employee) {
+        String name = employee == null ? "" : employee.trim();
+        return name.isEmpty() ? "" : name + ", ";
+    }
+
     /** Ввод годен: поля заполнены, числа положительные. */
     public static boolean inputAccepted(String machine, String costRaw, String monthsRaw) {
         if (machine == null || machine.trim().isEmpty()) {
@@ -145,14 +151,14 @@ public class Расчёт_15_Скарбов {
         String monthsText = monthsRaw == null ? "" : monthsRaw.trim();
 
         if (!inputAccepted(machineText, costText, monthsText)) {
-            LOG.severe(nowTime() + ", " + employeeText + ", " + machineText + ", "
+            LOG.severe(nowTime() + ", " + employeePrefix(employeeText) + machineText + ", "
                     + costText + ", " + monthsText + " — " + REJECT);
             return REJECT;
         }
 
         double total = monthlyPayment(toNumber(costText), toMonths(monthsText));
         String phrase = phrase(total);
-        String line = nowTime() + ", " + employeeText + ", " + machineText + ", "
+        String line = nowTime() + ", " + employeePrefix(employeeText) + machineText + ", "
                 + costText + ", " + monthsText + " — " + phrase;
         saveHistoryLine(line);
         LOG.info(line);
@@ -196,6 +202,6 @@ public class Расчёт_15_Скарбов {
             // экран всё равно очищен
         }
         String name = employee == null ? "" : employee.trim();
-        LOG.info(nowTime() + ", " + name + " — История очищена");
+        LOG.info(nowTime() + (name.isEmpty() ? "" : ", " + name) + " — История очищена");
     }
 }
