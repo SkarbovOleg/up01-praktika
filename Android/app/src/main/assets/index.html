@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Лизинг станков «График» — Платёж месяца</title>
+<style>
+  :root { --bg:#F4F1EA; --surface:#FFFFFF; --text:#1F2529; --muted:#6D787D;
+          --accent:#B45B3B; --border:#E4DED3; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text);
+         font-family:"Segoe UI", Arial, sans-serif; font-size:15px; }
+  #app { max-width:440px; margin:0 auto; padding:14px 14px 24px; }
+  header { display:flex; gap:10px; align-items:center; margin-bottom:12px; }
+  .logo { width:40px; height:40px; border-radius:11px; background:var(--accent);
+          color:#fff; display:flex; align-items:center; justify-content:center; font-size:20px; }
+  h1 { font-family:Georgia, "Times New Roman", serif; font-size:19px; margin:0; }
+  .sub { color:var(--muted); font-size:11px; }
+  .card { background:var(--surface); border:1px solid var(--border);
+          border-radius:14px; padding:12px 14px; margin-bottom:12px; }
+  label { display:block; font-size:10px; letter-spacing:.06em; color:var(--muted);
+          font-weight:700; margin:8px 0 3px; }
+  input { width:100%; padding:8px 10px; border:1px solid var(--border);
+          border-radius:9px; font-size:15px; color:var(--text); background:#fff; }
+  input:focus { outline:none; border-color:var(--accent); }
+  .buttons { display:flex; flex-wrap:wrap; gap:6px; justify-content:flex-end; margin-top:12px; }
+  button { font-size:13px; padding:8px 11px; border-radius:9px; cursor:pointer;
+           border:1px solid var(--border); background:#fff; color:var(--text); }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .result { font-family:Georgia, "Times New Roman", serif; font-size:20px;
+            font-weight:700; margin-top:12px; min-height:26px; }
+  .hdr { font-size:10px; letter-spacing:.06em; color:var(--muted); font-weight:700; }
+  #history { font-size:12px; line-height:1.55; white-space:pre-wrap; margin-top:6px; }
+  #journal { font-size:12px; line-height:1.55; white-space:pre-wrap; margin-top:6px;
+             font-family:Consolas, monospace; }
+  .ver { text-align:center; color:var(--muted); font-size:11px; margin-top:6px; }
+  .overlay { position:fixed; inset:0; background:rgba(20,14,10,.72);
+             display:none; align-items:center; justify-content:center; padding:16px; z-index:10; }
+  .overlay.show { display:flex; }
+  .box { background:#fff; border-radius:14px; padding:14px; width:100%; max-width:400px; position:relative; }
+  .box h2 { font-family:Georgia, serif; font-size:18px; margin:0 0 8px; }
+  #closeOv { position:absolute; right:8px; top:8px; border:none; font-size:18px; background:none; }
+  #video { width:100%; border-radius:10px; background:#111; margin-top:8px; }
+  #ovStatus { margin-top:8px; font-size:15px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="logo">⚙</div>
+    <div>
+      <h1>Лизинг станков «График»</h1>
+      <div class="sub">Платёж месяца · телефон</div>
+    </div>
+  </header>
+
+  <div class="card">
+    <label for="machine">СТАНОК</label><input id="machine" autocomplete="off">
+    <label for="cost">СТОИМОСТЬ</label><input id="cost" inputmode="numeric" autocomplete="off">
+    <label for="months">МЕСЯЦЫ</label><input id="months" inputmode="numeric" autocomplete="off">
+    <label for="employee">СОТРУДНИК</label><input id="employee" autocomplete="off">
+    <div class="buttons">
+      <button id="recv" style="display:none">Принять с компьютера</button>
+      <button id="clear">Очистить</button>
+      <button id="calc" class="primary">Рассчитать</button>
+    </div>
+    <div id="result" class="result"></div>
+  </div>
+
+  <div class="card">
+    <div class="hdr">ИСТОРИЯ ЗАПРОСОВ</div>
+    <div id="history"></div>
+  </div>
+
+  <div class="card">
+    <details id="journalWrap">
+      <summary class="hdr" style="cursor:pointer">ЖУРНАЛ</summary>
+      <div id="journal"></div>
+    </details>
+  </div>
+
+  <div class="ver" id="version"></div>
+</div>
+
+<div id="overlay" class="overlay">
+  <div class="box">
+    <button id="closeOv">×</button>
+    <h2>Приём с компьютера</h2>
+    <video id="video" autoplay muted playsinline></video>
+    <div id="ovStatus"></div>
+  </div>
+</div>
+
+<script>
+"use strict";
+var VERSION = "v0.2.3_dev";               // строка версии: совпадает с mobile/VERSION
+var RECV_ENABLED = true;                 // приём QR-кодов: включается на паре 29
+var HIST_KEY = "lizing_hist", JRNL_KEY = "lizing_journal";
+
+var hist = JSON.parse(localStorage.getItem(HIST_KEY) || "[]");
+var journal = JSON.parse(localStorage.getItem(JRNL_KEY) || "[]");
+var recv = null;                           // { total, got: {i: obj}, finished: false }
+
+function el(id) { return document.getElementById(id); }
+function save() {
+  localStorage.setItem(HIST_KEY, JSON.stringify(hist));
+  localStorage.setItem(JRNL_KEY, JSON.stringify(journal));
+}
+function nowTime() {
+  var d = new Date();
+  return (d.getHours() < 10 ? "0" : "") + d.getHours() + ":" +
+         (d.getMinutes() < 10 ? "0" : "") + d.getMinutes();
+}
+function employeePrefix(name) {
+  return name ? name + ", " : "";
+}
+function money(v) {
+  return Math.abs(v - Math.round(v)) < 1e-9 ? String(Math.round(v)) : v.toFixed(2);
+}
+function render() {
+  el("version").textContent = "Версия " + VERSION;
+  el("history").textContent = hist.length ? hist.join("\n") : "История пуста";
+  el("journal").textContent = journal.length ? journal.join("\n") : "Журнал пуст";
+}
+function calculate() {
+  var machine = el("machine").value.trim();
+  var costRaw = el("cost").value.trim().replace(",", ".");
+  var monthsRaw = el("months").value.trim();
+  var employee = el("employee").value.trim();
+  var cost = Number(costRaw);
+  var months = Number(monthsRaw);
+  var ok = machine !== "" && costRaw !== "" && monthsRaw !== "" &&
+           isFinite(cost) && cost > 0 && Number.isInteger(months) && months > 0;
+  if (!ok) {
+    el("result").textContent = "Ввод не принят";
+    journal.push("[ERROR] " + nowTime() + ", " + employeePrefix(employee) + machine + ", " +
+                 costRaw + ", " + monthsRaw + " — Ввод не принят");
+    save(); render();
+    return;
+  }
+  var total = cost / months + cost * 0.1;
+  var phrase = "Платёж месяца: " + money(total);
+  el("result").textContent = phrase;
+  var line = nowTime() + ", " + employeePrefix(employee) + machine + ", " +
+             costRaw + ", " + monthsRaw + " — " + phrase;
+  hist.push(line);
+  journal.push("[INFO] " + line);
+  save(); render();
+}
+function clearHistory() {
+  hist = [];
+  save(); render();
+}
+
+/* ---- приём QR-кодов с компьютера (пара 29) ---- */
+function openReceive() {
+  recv = { total: null, got: {}, finished: false };
+  el("overlay").classList.add("show");
+  el("ovStatus").textContent = "Наведите камеру на QR-коды на экране компьютера";
+  var video = el("video");
+  if (video.srcObject) return;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    el("ovStatus").textContent = "Камера недоступна";
+    return;
+  }
+  navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } })
+    .then(function (stream) {
+      video.srcObject = stream;
+      video.play();
+      if ("BarcodeDetector" in window) {
+        var det = new BarcodeDetector({ formats: ["qr_code"] });
+        var tick = function () {
+          if (!recv) return;
+          det.detect(video).then(function (codes) {
+            codes.forEach(function (c) { handleQR(c.rawValue); });
+            requestAnimationFrame(tick);
+          }).catch(function () { requestAnimationFrame(tick); });
+        };
+        tick();
+      } else {
+        el("ovStatus").textContent = "Ждём кусок";
+      }
+    })
+    .catch(function () { el("ovStatus").textContent = "Камера недоступна"; });
+}
+function closeReceive() {
+  recv = null;
+  el("overlay").classList.remove("show");
+  var v = el("video");
+  if (v.srcObject) { v.srcObject.getTracks().forEach(function (t) { t.stop(); }); v.srcObject = null; }
+}
+function handleQR(text) {
+  if (!recv) return;
+  var obj;
+  try { obj = JSON.parse(text); } catch (e) { return; }
+  if (obj.t === "S") {
+    recv.total = obj.n; recv.got = {}; recv.finished = false;
+  } else if (obj.t === "C") {
+    if (recv.total === obj.n) recv.got[obj.i] = obj;
+  } else if (obj.t === "E") {
+    if (recv.total && Object.keys(recv.got).length === recv.total && !recv.finished) {
+      recv.finished = true;
+      hist = []; journal = [];
+      for (var i = 1; i <= recv.total; i++) {
+        var o = recv.got[i];
+        if (o.k === "H") hist.push(o.d); else journal.push(o.d);
+      }
+      save(); render();
+      el("ovStatus").textContent = "Приём завершён. Записей: " + recv.total;
+    }
+  }
+  updateReceiveStatus();
+}
+function updateReceiveStatus() {
+  if (!recv) return;
+  if (recv.total === null) { el("ovStatus").textContent = "Ждём начало"; return; }
+  var missing = 0;
+  for (var i = 1; i <= recv.total; i++) { if (!recv.got[i]) { missing = i; break; } }
+  if (missing) el("ovStatus").textContent = "Ждём кусок " + missing;
+}
+
+/* ---- демо-режим для показа экранов (не для оператора) ---- */
+function demoTwo() {
+  el("machine").value = "Токарный"; el("cost").value = "2400000";
+  el("months").value = "24"; calculate();
+  el("months").value = "12"; calculate();
+}
+function demoRefuseOnly() {
+  el("machine").value = "Токарный"; el("cost").value = "2400000";
+  el("months").value = "0"; calculate();
+}
+(function init() {
+  el("employee").value = "Пользователь";
+  el("recv").style.display = RECV_ENABLED ? "" : "none";
+  var p = new URLSearchParams(location.search);
+  var d = p.get("demo");
+  if (d === "reset") { hist = []; journal = []; save(); }
+  if (d === "two") { demoTwo(); }
+  if (d === "refuse") { demoRefuseOnly(); }
+  if (d === "wait") {
+    recv = { total: Number(p.get("n") || "3"), got: {}, finished: false };
+    el("overlay").classList.add("show");
+    el("ovStatus").textContent = "Ждём кусок " + recv.total;
+    el("video").style.display = "none";
+  }
+  if (p.get("view") === "journal") { el("journalWrap").open = true; }
+  render();
+})();
+
+el("calc").addEventListener("click", calculate);
+el("clear").addEventListener("click", clearHistory);
+el("recv").addEventListener("click", openReceive);
+el("closeOv").addEventListener("click", closeReceive);
+</script>
+</body>
+</html>
