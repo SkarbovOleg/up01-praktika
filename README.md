@@ -69,7 +69,7 @@
 
 ## Репозиторий программы up01-20
 
-https://github.com/SkarbovOleg/up01-20 — ветка `dev` (разработка, сейчас `v0.2.3_dev`), ветка `master` (выпуск `v0.1.0_release`). В `pk/` — компьютер: `Форма_15_Скарбов.java`, `Расчёт_15_Скарбов.java`, `Передача_15_Скарбов.java`, `zxing-core-3.5.3.jar` (QR-коды), `VERSION`. В `mobile/` — телефон: `index.html` (страница, открывается в браузере), `VERSION`, `README.txt`. В `docs/` — `TZ.docx` (техническое задание), `Rukovodstvo.docx` (руководство оператора), `Ispytaniya.docx` (программа и методика испытаний). Метки: v0.1.0_dev, v0.1.0_release, v0.1.1_dev, v0.1.2_dev, v0.2.0_dev, v0.2.1_dev, v0.2.2_dev, v0.2.3_dev.
+https://github.com/SkarbovOleg/up01-20 — ветка `dev` (разработка, сейчас `v0.2.3_dev`), ветка `master` (выпуск `v0.1.0_release`). В `pk/` — компьютер: `Форма_15_Скарбов.java`, `Расчёт_15_Скарбов.java`, `Передача_15_Скарбов.java`, `zxing-core-3.5.3.jar` (QR-коды), `VERSION`. В `mobile/` — телефон: `index.html` (страница, открывается в браузере), `VERSION`, `README.txt`. В `docs/` — `TZ.docx` (техническое задание), `Rukovodstvo.docx` (руководство оператора), `Ispytaniya.docx` (программа и методика испытаний). Метки: v0.1.0_dev, v0.1.0_release, v0.1.1_dev, v0.1.2_dev, v0.2.0_dev, v0.2.1_dev, v0.2.2_dev, v0.2.3_dev. Телефонная версия открывается по адресу https://skarbovoleg.github.io/up01-20/ (GitHub Pages); готовый запуск компьютера — `pk/Лизинг.jar` (`java -jar Лизинг.jar`).
 
 ## Общая программа (Windows)
 
